@@ -179,6 +179,8 @@ test('permission-aware input pickers switch only the selected channel and expose
   await page.locator('#settings-open').click();
   await expect(page.locator('#camera-source-name')).toHaveText('Studio camera-a');
   await expect(page.locator('#microphone-source-name')).toHaveText('Studio mic-a');
+  await expect(page.locator('#camera-device')).toHaveValue('');
+  await expect(page.locator('#camera-device option:checked')).toHaveText('System default · Studio camera-a');
   await page.locator('#camera-device').selectOption('camera-b');
   await expect(page.locator('#preview-status-text')).toHaveText('Live');
   await expect(page.locator('#camera-source-name')).toHaveText('Studio camera-b');

@@ -233,8 +233,12 @@ test('unavailable media API disables capture with an actionable explanation', as
   await page.addInitScript(() => Object.defineProperty(navigator, 'mediaDevices', { value: undefined }));
   await page.goto('./');
   await expect(page.locator('#environment-error')).toContainText('latest Chrome or Edge');
+  await expect(page.locator('#environment-error')).toBeVisible();
+  await expect(page.locator('#start-all')).toBeHidden();
   await expect(page.locator('#camera-button')).toBeDisabled();
   await expect(page.getByRole('switch')).toBeDisabled();
+  await page.locator('#fullscreen').click();
+  await expect(page.locator('#environment-error')).toBeInViewport();
 });
 
 test('keyboard-operable remote guide returns focus when dismissed', async ({ page }) => {

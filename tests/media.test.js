@@ -88,6 +88,35 @@ test('camera requests video only and plays a muted direct stream; stop releases 
   assert.equal(controller.engaged, false);
 });
 
+test('missing track metadata does not interrupt either input', async () => {
+  const { controller, captured } = setup();
+  await controller.startCamera();
+  await controller.startMicrophone();
+  captured[0].stream.track.getSettings = undefined;
+  captured[1].stream.track.getSettings = () => { throw new Error('Unavailable'); };
+  for (const name of ['camera', 'microphone']) {
+    assert.deepEqual(controller.getSource(name).settings, {});
+    assert.equal(controller[name].status, 'active');
+  }
+  controller.dispose();
+});
+
+test('restoring a revoked permission clears the error without opening the camera', async () => {
+  const permission = Object.assign(new EventTarget(), { state: 'granted' });
+  const { controller, captured } = setup({ permissions: { query: async () => permission } });
+  await controller.watchPermissions();
+  await controller.startCamera();
+  permission.state = 'denied';
+  permission.dispatchEvent(new Event('change'));
+  assert.equal(controller.camera.error, 'errorPermission');
+  permission.state = 'granted';
+  permission.dispatchEvent(new Event('change'));
+  assert.equal(controller.camera.status, 'idle');
+  assert.equal(captured.length, 1);
+  assert.equal(captured[0].stream.track.readyState, 'ended');
+  controller.dispose();
+});
+
 test('cancelled permission requests release tracks that arrive later', async () => {
   const pending = deferred();
   const { controller, video } = setup({ mediaDevices: { getUserMedia: () => pending.promise } });

@@ -98,8 +98,11 @@ export class MediaController {
   getSource(name) {
     const track = this[`${name}Stream`]?.getTracks()[0];
     const selected = this.selectedDevices[name];
+    let settings = {};
+    try { settings = track?.getSettings?.() || {}; } catch { /* A live input can lack metadata. */ }
     return {
-      id: track?.getSettings().deviceId || selected,
+      settings,
+      id: settings.deviceId || selected,
       label: track?.label || this.deviceNames.get(`${name}:${selected}`) || '',
       missing: Boolean(selected && !track && !this.devices[name].some(({ id }) => id === selected)),
     };
@@ -152,16 +155,18 @@ export class MediaController {
   }
 
   async watchPermissions() {
-    if (!this.permissionAPI?.query) return;
+    if (this.disposed || !this.permissionAPI?.query) return;
     await Promise.all(['camera', 'microphone'].map(async (name) => {
       try {
         const permission = await this.permissionAPI.query({ name });
         if (this.disposed) return;
-        const update = () => {
+        const update = (event) => {
           this.permissions[name] = permission.state;
           if (permission.state === 'denied' && isEngaged(this[name])) {
             this.fail(name, 'errorPermission');
-          } else {
+          } else if (event && this[name].error === 'errorPermission' && permission.state === 'granted') {
+            // Permission was restored outside the page. Wait for an explicit restart.
+            this[name] = idleDevice();
             this.emit();
           }
         };

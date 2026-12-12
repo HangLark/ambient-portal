@@ -24,7 +24,7 @@ Built with Vite, vanilla JavaScript, and native browser APIs. The core app has n
 - Fullscreen shows the whole camera frame at its original aspect ratio. Move the pointer, tap the picture, or use Tab to reveal the toolbar in the lower right. Open **Controls** to see capture details, change devices, or adjust volume. Capture favors the highest available native resolution, then the highest frame rate at that resolution.
 - Auto, 16:9, 4:3, 1:1, and 9:16 aspect ratio negotiation. Native formats come first; unavailable formats keep the working picture, with an explicit option to allow cropping.
 - **Start camera & sound** starts both inputs in one action. Camera and microphone remain independent: one can keep working if the other fails. One action stops everything; reloading or leaving releases media tracks.
-- Start camera and sound together, or choose **Camera only** or **Listen only**. The introduction and start options sit side by side on wide screens and stack on phones. The preview uses the remaining window height above the device and playback controls.
+- Start camera and sound together, or choose **Camera only** or **Listen only**. The introduction and start options sit side by side on wide screens and stack on phones. On short landscape displays, the controls sit beside the live picture.
 - **Device settings** identifies the actual camera and microphone, with independent selection when multiple authorized inputs are available.
 - An audio-only view with real input levels. **Can’t hear anything?** traces microphone input, browser playback, and remote audio forwarding.
 - Sound checks suggest the next step for the current state, with actions to start listening, resume paused playback, or restore muted volume to the default 35%.
@@ -66,13 +66,20 @@ Production preview: `http://127.0.0.1:4173/ambient-portal/`. The preview server 
 4. The speaker button beside the volume slider immediately mutes playback; click again to restore its level. The microphone keeps capturing, but remote forwarding receives no sound from this page. **Stop camera** stops video only; turning **Listen** off releases the microphone. **Stop all** releases both devices.
 5. Leaving or refreshing the page also stops capture. Saved browser permission never starts capture automatically on your next visit.
 
+### Expanded preview and screen wake lock
+
+- Double-click live video or use the fullscreen button to expand or restore the preview. When native fullscreen is unavailable or denied, the preview fills the browser window. Press Esc to restore it.
+- Tap the picture or move the pointer to reveal the fullscreen toolbar. During playback the speaker button mutes and restores the previous level. Open **Controls** to change devices, adjust the volume, or stop capture.
+- Supported browsers show **Keep screen on** during capture. This is opt-in for the current session. Hiding the tab releases the lock. Returning to the tab requests it again if capture is still active and you left it on. Stopping the last input clears the choice. The page reports failed requests and system releases.
+- Cancel pending access requests from the preview without stopping an input that already started. Retry a failed input separately or retry both when both have failed.
+
 ### Appearance
 
 Use the appearance icon at the top right to choose **System, Light, or Dark**. The default is System, which updates as your system appearance changes. Manual choices are remembered, and you can return to System anytime. If local storage is blocked, the choice still works for the current page session.
 
 Changing appearance keeps camera and microphone capture running, preserves capture quality and playback volume, and leaves the live picture free of color filters. On reload, the preference is applied before the app loads to avoid briefly showing the other palette.
 
-The idle background uses four soft patches of mist blue, lilac, sage and peach. Each drifts and stretches at its own pace, following a new random path every cycle with a smooth handoff. The patches are spread throughout the preview, with a balanced composition on phones too. Light and dark themes have their own colors and opacity. Soft, translucent colors keep the central text and buttons clear. Pause the animation from the top-right corner of the preview; the choice is remembered. The system’s reduced-motion setting shows a still pastel background. The background fades out when capture starts and pauses while the page is hidden, the preview is offscreen or a dialog is open.
+The idle background echoes the window logo with curved hills and a warm sun, set against four soft patches of mist blue, lilac, sage and peach. Each drifts and stretches at its own pace, following a new random path every cycle with a smooth handoff. The patches are spread throughout the preview, with a balanced composition on phones too. Light and dark themes have their own colors and opacity. Soft, translucent colors keep the central text and buttons clear. Pause the animation from the top-right corner of the preview; the choice is remembered. The system’s reduced-motion setting shows a still pastel background. The background fades out when capture starts and pauses while the page is hidden, the preview is offscreen or a dialog is open.
 
 ### Capture quality and volume
 
@@ -103,14 +110,14 @@ Choose **Auto · best quality, 16:9, 4:3, 1:1, or 9:16** in **Device settings**.
 - Requests use `resizeMode: none` by default, preferring high resolution within the selected ratio before raising frame rate. A tolerance of about 1% accommodates near-ratio native modes such as 1760 × 1328 for 4:3.
 - Actual dimensions and mode are verified with `getSettings()`. Ignored requests, unreported native modes, or unsupported formats do not appear as successful switches. The prior picture and selection are restored; if restoration fails, a visible message explains the reset to Auto.
 - Only clicking **Allow crop to fit** requests `crop-and-scale`. This may crop or scale the picture and cannot add sensor detail. The button is absent when the browser cannot control cropping. Permission to crop is not saved: the next session tries native formats first.
-- The preview footer shows actual resolution, frame rate, ratio, and mode. **Device native mode** means a format offered by the device, driver, or OS, not necessarily the full sensor area or all 12 megapixels. **Browser adapted** means the browser reports its adaptation mode, not proof that every frame was cropped. Unreported modes are identified honestly.
+- Find the actual resolution, frame rate, ratio, and mode above the preview on wide displays or below or beside it on smaller screens. In fullscreen, open **Controls**. **Device native mode** means a format offered by the device, driver, or OS, not necessarily the full sensor area or all 12 megapixels. **Browser adapted** means the browser reports its adaptation mode, not proof that every frame was cropped. Unreported modes are identified honestly.
 - The preview uses `object-fit: contain` to show the complete output without stretching or CSS cropping. Reload remembers the ratio preference but leaves both devices off. Each session negotiates anew; device capabilities are not cached and no model-specific resolution table is hardcoded.
 
-Capability ranges cannot enumerate all native format combinations, so quality preference is best effort, not a guarantee of the hardware’s theoretical maximum. Cameras, systems, browsers, and system camera effects can produce different results; use the actual parameters in the preview footer.
+Capability ranges cannot enumerate all native format combinations, so quality preference is best effort, not a guarantee of the hardware’s theoretical maximum. Cameras, systems, browsers, and system camera effects can produce different results; use the actual parameters in the preview.
 
 ### Input devices and sound checks
 
-Open **Devices** above the preview for actual input names and audio specifications. An input picker appears only when the browser exposes multiple authorized sources. Reading the device list does not request capture permission. Connecting or disconnecting devices, and reopening settings, refreshes the list.
+Open **Devices** above the preview for actual input names and audio specifications. When **System default** is selected, it includes the active device name if the browser provides one. An input picker appears only when the browser exposes multiple authorized sources. Reading the device list does not request capture permission. Connecting or disconnecting devices, and reopening settings, refreshes the list.
 
 - Switching a camera restarts only video; switching a microphone restarts only audio. The other channel continues and the new input negotiates maximum quality. A microphone switch applies the gain protection described above and preserves mute.
 - An unavailable selected input produces an explicit error instead of silently substituting another device. Choose an available source in settings and start again; missing selections remain identifiable. Selecting while stopped never starts capture.
@@ -118,7 +125,7 @@ Open **Devices** above the preview for actual input names and audio specificatio
 - With only the microphone on, the main view shows listening status, actual source, and input level. At 0% playback volume, capture and the input meter continue; switch monitoring off to release the microphone.
 - The audio-only view also identifies startup, muted playback, and interrupted input. At 0%, **Can’t hear anything?** can restore volume to 35% without restarting capture. Every action in sound checks requires an explicit click.
 - **No clear sound detected yet** means no substantial input is currently detected, not a device failure. Interrupted input, paused browser playback, and zero playback volume have distinct states. A suspended audio context does not pretend to measure input levels.
-- **Can’t hear anything?** follows microphone input, this page’s playback, and sound on the listening device. **Playing on this device** means the browser is producing audio, not that local speakers or remote listening are audible. The dialog also explains what to check if remote sound stops only after muting the controlled device in system settings.
+- **Can’t hear anything?** follows microphone input, this page’s playback, and sound on the listening device. You can watch the live input level directly in the dialog. **Playing on this device** means the browser is producing audio, not that local speakers or remote listening are audible. The dialog also explains what to check if remote sound stops only after muting the controlled device in system settings.
 
 ### Remote desktop audio
 
@@ -241,7 +248,12 @@ Analytics tests mirror the production hostname and intercept the third-party scr
 
 ```text
 src/
-  main.js          Interface, state rendering, and interaction
+  main.js          Application state, rendering, and interaction
+  view.js          Page and dialog markup
+  fullscreen.js    Native fullscreen, window preview, and the floating toolbar
+  screen-awake.js  Screen wake lock lifecycle
+  volume.js        Volume control, snapping, and mute
+  ambient-background.js  Idle background motion
   media.js         Capture, playback, and resource lifecycle
   camera-format.js Ratio negotiation, serialized switching, verification, and recovery
   analytics.js     Asynchronous Cloudflare analytics for the official site only
